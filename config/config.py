@@ -18,7 +18,7 @@ from pyrogram import filters
 
 load_dotenv()
 
-API_ID = int(getenv("API_ID", ""))
+API_ID = int(getenv("API_ID", "0") or "0")
 API_HASH = getenv("API_HASH")
 
 BOT_TOKEN = getenv("BOT_TOKEN")
@@ -291,3 +291,25 @@ if (
         "[ERROR] - Your TELEGRAM_VIDEO_URL url is wrong. Please ensure that it starts with https://"
     )
     sys.exit()
+
+
+# ── Required variable validation ──────────────────────────────────────────────
+# Gives a clear error if required Railway env vars are missing.
+_REQUIRED = {
+    "API_ID": API_ID,
+    "API_HASH": API_HASH,
+    "BOT_TOKEN": BOT_TOKEN,
+    "OWNER_ID": OWNER_ID,
+    "MONGO_DB_URI": MONGO_DB_URI,
+}
+_missing = [k for k, v in _REQUIRED.items() if not v or v == 0]
+if _missing:
+    print("\n" + "=" * 60)
+    print("  ❌  MISSING REQUIRED ENVIRONMENT VARIABLES")
+    print("=" * 60)
+    for var in _missing:
+        print(f"  ✗  {var}  is not set")
+    print("\n  Set these in Railway dashboard:")
+    print("  Settings → Variables → Add Variable")
+    print("=" * 60 + "\n")
+    sys.exit(1)
