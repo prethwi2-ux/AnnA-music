@@ -9,10 +9,8 @@ This program is free software: you can redistribute it and can modify
 as you want or you can collabe if you have new ideas.
 """
 
-import socket
 import time
 
-import heroku3
 from pyrogram import filters
 
 import config
@@ -24,27 +22,6 @@ SUDOERS = filters.user()
 
 HAPP = None
 _boot_ = time.time()
-
-
-def is_heroku():
-    return "heroku" in socket.getfqdn()
-
-
-XCB = [
-    "/",
-    "@",
-    ".",
-    "com",
-    ":",
-    "git",
-    "heroku",
-    "push",
-    str(config.HEROKU_API_KEY),
-    "https",
-    str(config.HEROKU_APP_NAME),
-    "HEAD",
-    "master",
-]
 
 
 def dbb():
@@ -73,13 +50,5 @@ async def sudo():
 
 
 def heroku():
-    global HAPP
-    if is_heroku and (config.HEROKU_API_KEY and config.HEROKU_APP_NAME):
-        try:
-            Heroku = heroku3.from_key(config.HEROKU_API_KEY)
-            HAPP = Heroku.app(config.HEROKU_APP_NAME)
-            LOGGER(__name__).info("Heroku App Configured")
-        except BaseException:
-            LOGGER(__name__).warning(
-                f"Please make sure your Heroku API Key and Your App name are configured correctly in the heroku."
-            )
+    """Stub — Heroku integration disabled (running on Railway)."""
+    pass

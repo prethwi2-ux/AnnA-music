@@ -1,26 +1,31 @@
 FROM python:3.12-slim
 
+# System dependencies
 RUN apt-get update -y && \
     apt-get install -y --no-install-recommends \
     build-essential \
     ffmpeg \
-    unzip \
     curl \
     git && \
     apt-get clean && \
-    rm -rf /var/lib/apt/lists/* && \
-    curl -fsSL https://deno.land/install.sh | sh
+    rm -rf /var/lib/apt/lists/*
 
-ENV DENO_INSTALL="/root/.deno"
-ENV PATH="${DENO_INSTALL}/bin:${PATH}"
+# Python env — critical for Railway logs and Unicode support
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONIOENCODING=utf-8 \
+    LANG=en_US.UTF-8
 
 WORKDIR /app
 
-COPY requirements.txt ./ 
+# Install Python dependencies (cached layer)
+COPY requirements.txt ./
+RUN pip install --upgrade pip && \
+    pip install --no-cache-dir --prefer-binary -r requirements.txt
 
-RUN python3.12 -m pip install --upgrade pip && \
-    python3.12 -m pip install --no-cache-dir --prefer-binary -r requirements.txt
-
+# Copy project files
 COPY . .
 
-CMD ["bash", "start"]
+# Create runtime directories (ignored in git but needed at runtime)
+RUN mkdir -p downloads cache cookies
+
+CMD ["python3", "-m", "AlexaMusic"]

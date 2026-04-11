@@ -180,11 +180,12 @@ async def start_comm(client, message: Message, _):
                 )
     else:
         try:
-            await app.resolve_peer(OWNER_ID[0])
-            OWNER = OWNER_ID[0]
+            await app.resolve_peer(OWNER_ID)
+            OWNER = OWNER_ID
         except Exception:
             OWNER = None
-        out = private_panel(_, app.username, OWNER)
+        is_owner = (message.from_user.id == config.OWNER_ID)
+        out = private_panel(_, app.username, OWNER, is_owner=is_owner)
         if config.START_IMG_URL:
             try:
                 await message.reply_photo(
@@ -194,12 +195,12 @@ async def start_comm(client, message: Message, _):
                 )
             except Exception:
                 await message.reply_text(
-                    caption=_["start_2"].format(message.from_user.mention, app.mention),
+                    text=_["start_2"].format(message.from_user.mention, app.mention),
                     reply_markup=InlineKeyboardMarkup(out),
                 )
         else:
             await message.reply_text(
-                caption=_["start_2"].format(message.from_user.mention, app.mention),
+                text=_["start_2"].format(message.from_user.mention, app.mention),
                 reply_markup=InlineKeyboardMarkup(out),
             )
         if await is_on_off(config.LOG):
@@ -263,7 +264,7 @@ async def welcome(client, message: Message):
                     ),
                     reply_markup=InlineKeyboardMarkup(out),
                 )
-            if member.id in config.OWNER_ID:
+            if member.id == config.OWNER_ID:
                 return await message.reply_text(
                     _["start_4"].format(config.MUSIC_BOT_NAME, member.mention)
                 )

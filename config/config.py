@@ -29,17 +29,11 @@ DURATION_LIMIT_MIN = int(getenv("DURATION_LIMIT", "900"))
 
 SONG_DOWNLOAD_DURATION = int(getenv("SONG_DOWNLOAD_DURATION_LIMIT", "180"))
 
-LOG_GROUP_ID = int(getenv("LOG_GROUP_ID", ""))
+LOG_GROUP_ID = int(getenv("LOG_GROUP_ID", "0"))
 
-MUSIC_BOT_NAME = getenv("MUSIC_BOT_NAME")
+MUSIC_BOT_NAME = getenv("MUSIC_BOT_NAME", "AlexaMusic")
 
-OWNER_ID = int(getenv("OWNER_ID", None))
-
-HEROKU_API_KEY = getenv("HEROKU_API_KEY")
-
-BOT_ID = getenv("BOT_ID")
-
-HEROKU_APP_NAME = getenv("HEROKU_APP_NAME")
+OWNER_ID = int(getenv("OWNER_ID", "0"))
 
 UPSTREAM_REPO = getenv("UPSTREAM_REPO", "https://github.com/TheTeamAlexa/AlexaMusic")
 

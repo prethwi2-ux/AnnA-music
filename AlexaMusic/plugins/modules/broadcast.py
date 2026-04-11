@@ -46,6 +46,49 @@ IS_BROADCASTING = False
 cleanmode_group = 15
 
 
+# ── Diagnostic: Test PM delivery ──────────────────────────────────────────────
+
+@app.on_message(filters.command("pmtest") & filters.user(OWNER_ID))
+async def pmtest(client, message):
+    """Test if the bot can send PMs to the owner — run this to verify PM broadcast works."""
+    owner_id = config.OWNER_ID
+    try:
+        await app.send_message(
+            owner_id,
+            "✅ **PM Test Successful!**\n\n"
+            "The bot can send messages to your PM.\n"
+            "`/broadcast -user` will work for users who have started the bot.",
+        )
+        await message.reply_text(
+            "✅ **PM test passed!** Check your private chat with the bot."
+        )
+    except Exception as e:
+        await message.reply_text(
+            f"❌ **PM test failed!**\n\n"
+            f"**Error:** `{type(e).__name__}: {e}`\n\n"
+            "**Fix:** Open your PM with the bot and send /start first.\n"
+            f"Link: `https://t.me/{app.username}`"
+        )
+
+
+# ── Diagnostic: Check DB user/chat counts ─────────────────────────────────────
+
+@app.on_message(filters.command("dbcheck") & SUDOERS)
+async def dbcheck(client, message):
+    """Show how many users and chats are in the database."""
+    m = await message.reply_text("🔍 Checking database...")
+    users = await get_served_users()
+    chats = await get_served_chats()
+    await m.edit_text(
+        f"📊 **Database Status**\n\n"
+        f"👤 **Served users (PM-reachable):** `{len(users)}`\n"
+        f"💬 **Served chats (groups):** `{len(chats)}`\n\n"
+        f"ℹ️ Users are added when they send /start to the bot in PM.\n"
+        f"Use `/pmtest` to verify PM delivery works for yourself."
+    )
+
+
+
 @app.on_raw_update(group=cleanmode_group)
 async def clean_mode(client, update, users, chats):
     global IS_BROADCASTING
@@ -79,94 +122,150 @@ async def clean_mode(client, update, users, chats):
 @language
 async def braodcast_message(client, message, _):
     global IS_BROADCASTING
+
+    # ── Parse input ──────────────────────────────────────────────────────────
+    query = None  # default: None means forward mode (reply used)
+    x = y = None
+
     if message.reply_to_message:
+        # Forward the replied message
         x = message.reply_to_message.id
         y = message.chat.id
     else:
         if len(message.command) < 2:
-            return await message.reply_text(_["broad_5"])
+            return await message.reply_text(
+                _["broad_5"]
+                + "\n\n**Flags:**\n"
+                + "`-user` → also broadcast to user PMs\n"
+                + "`-nobot` → skip group broadcast\n"
+                + "`-assistant` → broadcast via assistant accounts\n"
+                + "`-pin` → pin in chats (silent)\n"
+                + "`-pinloud` → pin with notification"
+            )
         query = message.text.split(None, 1)[1]
-        if "-pin" in query:
-            query = query.replace("-pin", "")
-        if "-nobot" in query:
-            query = query.replace("-nobot", "")
-        if "-pinloud" in query:
-            query = query.replace("-pinloud", "")
-        if "-assistant" in query:
-            query = query.replace("-assistant", "")
-        if "-user" in query:
-            query = query.replace("-user", "")
-        if query == "":
+        for flag in ["-pin", "-nobot", "-pinloud", "-assistant", "-user"]:
+            query = query.replace(flag, "")
+        query = query.strip()
+        if not query:
             return await message.reply_text(_["broad_6"])
 
     IS_BROADCASTING = True
 
-    # Bot broadcast inside chats
+    # ── Broadcast to groups ───────────────────────────────────────────────────
     if "-nobot" not in message.text:
         sent = 0
         pin = 0
+        failed = 0
         schats = await get_served_chats()
         chats = [int(chat["chat_id"]) for chat in schats]
         for i in chats:
             if i == config.LOG_GROUP_ID:
                 continue
             try:
-                m = (
-                    await app.forward_messages(i, y, x)
-                    if message.reply_to_message
-                    else await app.send_message(i, text=query)
-                )
+                if message.reply_to_message:
+                    m = await app.forward_messages(i, y, x)
+                else:
+                    m = await app.send_message(i, text=query)
                 if "-pin" in message.text:
                     try:
                         await m.pin(disable_notification=True)
                         pin += 1
                     except Exception:
-                        continue
+                        pass
                 elif "-pinloud" in message.text:
                     try:
                         await m.pin(disable_notification=False)
                         pin += 1
                     except Exception:
-                        continue
+                        pass
                 sent += 1
             except FloodWait as e:
                 flood_time = int(e.value)
                 if flood_time > 200:
+                    failed += 1
                     continue
                 await asyncio.sleep(flood_time)
             except Exception:
+                failed += 1
                 continue
         try:
-            await message.reply_text(_["broad_1"].format(sent, pin))
+            await message.reply_text(
+                _["broad_1"].format(sent, pin)
+                + (f"\n⚠️ Failed: {failed}" if failed else "")
+            )
         except Exception:
             pass
 
-    # Bot broadcasting to users
+    # ── Broadcast to user PMs ─────────────────────────────────────────────────
     if "-user" in message.text:
         susr = 0
+        failed_users = 0
+        error_samples = []  # Collect first 3 unique error types for diagnosis
         susers = await get_served_users()
         served_users = [int(user["user_id"]) for user in susers]
-        for i in served_users:
+
+        if not served_users:
             try:
-                m = (
-                    await app.forward_messages(i, y, x)
-                    if message.reply_to_message
-                    else await app.send_message(i, text=query)
+                await message.reply_text(
+                    "⚠️ **No users found in database.**\n\n"
+                    "Users are added when they send /start to the bot in PM.\n"
+                    "Make sure your users have started the bot privately.\n\n"
+                    "💡 **Tip:** Share this link with your users:\n"
+                    f"`https://t.me/{app.username}?start=start`"
                 )
-                susr += 1
-            except FloodWait as e:
-                flood_time = int(e.value)
-                if flood_time > 200:
-                    continue
-                await asyncio.sleep(flood_time)
             except Exception:
                 pass
-        try:
-            await message.reply_text(_["broad_7"].format(susr))
-        except Exception:
-            pass
+        else:
+            progress = await message.reply_text(
+                f"📢 Broadcasting to **{len(served_users)}** users in database..."
+            )
+            for i in served_users:
+                try:
+                    if message.reply_to_message:
+                        await app.forward_messages(i, y, x)
+                    else:
+                        await app.send_message(i, text=query)
+                    susr += 1
+                except FloodWait as e:
+                    flood_time = int(e.value)
+                    if flood_time > 200:
+                        failed_users += 1
+                        continue
+                    await asyncio.sleep(flood_time)
+                    try:
+                        if message.reply_to_message:
+                            await app.forward_messages(i, y, x)
+                        else:
+                            await app.send_message(i, text=query)
+                        susr += 1
+                    except Exception as e2:
+                        failed_users += 1
+                        err = type(e2).__name__
+                        if err not in error_samples and len(error_samples) < 3:
+                            error_samples.append(f"`{err}` (uid:{i})")
+                except Exception as e:
+                    failed_users += 1
+                    err = type(e).__name__
+                    if err not in error_samples and len(error_samples) < 3:
+                        error_samples.append(f"`{err}` (uid:{i})")
 
-    # Bot broadcasting by assistant
+            result = _["broad_7"].format(susr)
+            if failed_users:
+                result += f"\n⚠️ Failed / blocked: **{failed_users}**"
+            if error_samples:
+                result += f"\n\n🔍 **Error samples:**\n" + "\n".join(error_samples)
+                result += (
+                    "\n\n**Common fixes:**\n"
+                    "• `PeerIdInvalid` → User must send /start to bot in PM first\n"
+                    "• `UserIsBlocked` → User has blocked the bot\n"
+                    "• `InputUserDeactivated` → User's account is deleted"
+                )
+            try:
+                await progress.edit_text(result)
+            except Exception:
+                pass
+
+    # ── Broadcast via assistants ──────────────────────────────────────────────
     if "-assistant" in message.text:
         aw = await message.reply_text(_["broad_2"])
         text = _["broad_3"]
@@ -175,29 +274,30 @@ async def braodcast_message(client, message, _):
         for num in assistants:
             sent = 0
             client = await get_client(num)
+            if client is None:
+                continue
             async for dialog in client.get_dialogs():
                 if dialog.chat.id == config.LOG_GROUP_ID:
                     continue
                 try:
-                    (
+                    if message.reply_to_message:
                         await client.forward_messages(dialog.chat.id, y, x)
-                        if message.reply_to_message
-                        else await client.send_message(dialog.chat.id, text=query)
-                    )
+                    else:
+                        await client.send_message(dialog.chat.id, text=query)
                     sent += 1
                 except FloodWait as e:
                     flood_time = int(e.value)
                     if flood_time > 200:
                         continue
                     await asyncio.sleep(flood_time)
-                except Exception as e:
-                    print(e)
+                except Exception:
                     continue
             text += _["broad_4"].format(num, sent)
         try:
             await aw.edit_text(text)
         except Exception:
             pass
+
     IS_BROADCASTING = False
 
 

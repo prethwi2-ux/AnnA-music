@@ -1,5 +1,4 @@
 # Copyright (C) 2025 by Alexa_Help @ Github, < https://github.com/TheTeamAlexa >
-# Subscribe On YT < Jankari Ki Duniya >. All rights reserved. © Alexa © Yukki.
 
 """
 TheTeamAlexa is a project of Telegram bots with variety of purposes.
@@ -11,9 +10,9 @@ as you want or you can collabe if you have new ideas.
 
 from typing import Union
 
+import config  # Use module-level access so owner's runtime overrides take effect
 from pyrogram.types import InlineKeyboardButton
 
-from config import GITHUB_REPO, SUPPORT_CHANNEL, SUPPORT_GROUP, OWNER_ID
 from AlexaMusic import app
 
 
@@ -27,44 +26,48 @@ def start_pannel(_):
             InlineKeyboardButton(text=_["S_B_2"], callback_data="settings_helper"),
         ],
     ]
-    if SUPPORT_CHANNEL and SUPPORT_GROUP:
+    if config.SUPPORT_CHANNEL and config.SUPPORT_GROUP:
         buttons.append(
             [
-                InlineKeyboardButton(text=_["S_B_4"], url=f"{SUPPORT_CHANNEL}"),
-                InlineKeyboardButton(text=_["S_B_3"], url=f"{SUPPORT_GROUP}"),
+                InlineKeyboardButton(text=_["S_B_4"], url=f"{config.SUPPORT_CHANNEL}"),
+                InlineKeyboardButton(text=_["S_B_3"], url=f"{config.SUPPORT_GROUP}"),
             ]
         )
     else:
-        if SUPPORT_CHANNEL:
+        if config.SUPPORT_CHANNEL:
             buttons.append(
-                [InlineKeyboardButton(text=_["S_B_4"], url=f"{SUPPORT_CHANNEL}")]
+                [InlineKeyboardButton(text=_["S_B_4"], url=f"{config.SUPPORT_CHANNEL}")]
             )
-        if SUPPORT_GROUP:
+        if config.SUPPORT_GROUP:
             buttons.append(
-                [InlineKeyboardButton(text=_["S_B_3"], url=f"{SUPPORT_GROUP}")]
+                [InlineKeyboardButton(text=_["S_B_3"], url=f"{config.SUPPORT_GROUP}")]
             )
     return buttons
 
 
-def private_panel(_, BOT_USERNAME, OWNER: Union[bool, int] = None):
+def private_panel(_, BOT_USERNAME, OWNER: Union[bool, int] = None, is_owner: bool = False):
+    """
+    Build the private chat start panel.
+    is_owner=True adds an exclusive "⚙️ Manage Links" button for the bot owner.
+    """
     buttons = [
         [InlineKeyboardButton(text=_["S_B_8"], callback_data="settings_back_helper")]
     ]
-    if SUPPORT_CHANNEL and SUPPORT_GROUP:
+    if config.SUPPORT_CHANNEL and config.SUPPORT_GROUP:
         buttons.append(
             [
-                InlineKeyboardButton(text=_["S_B_4"], url=f"{SUPPORT_CHANNEL}"),
-                InlineKeyboardButton(text=_["S_B_3"], url=f"{SUPPORT_GROUP}"),
+                InlineKeyboardButton(text=_["S_B_4"], url=f"{config.SUPPORT_CHANNEL}"),
+                InlineKeyboardButton(text=_["S_B_3"], url=f"{config.SUPPORT_GROUP}"),
             ]
         )
     else:
-        if SUPPORT_CHANNEL:
+        if config.SUPPORT_CHANNEL:
             buttons.append(
-                [InlineKeyboardButton(text=_["S_B_4"], url=f"{SUPPORT_CHANNEL}")]
+                [InlineKeyboardButton(text=_["S_B_4"], url=f"{config.SUPPORT_CHANNEL}")]
             )
-        if SUPPORT_GROUP:
+        if config.SUPPORT_GROUP:
             buttons.append(
-                [InlineKeyboardButton(text=_["S_B_3"], url=f"{SUPPORT_GROUP}")]
+                [InlineKeyboardButton(text=_["S_B_3"], url=f"{config.SUPPORT_GROUP}")]
             )
     buttons.append(
         [
@@ -74,24 +77,40 @@ def private_panel(_, BOT_USERNAME, OWNER: Union[bool, int] = None):
             )
         ]
     )
-    if GITHUB_REPO and OWNER_ID:
+    if config.GITHUB_REPO and config.OWNER_ID:
         buttons.append(
             [
-                InlineKeyboardButton(text=_["S_B_7"], user_id=OWNER_ID),
-                InlineKeyboardButton(text=_["S_B_6"], url=f"{GITHUB_REPO}"),
+                InlineKeyboardButton(
+                    text=_["S_B_7"], url=f"tg://user?id={config.OWNER_ID}"
+                ),
+                InlineKeyboardButton(text=_["S_B_6"], url=f"{config.GITHUB_REPO}"),
             ]
         )
     else:
-        if GITHUB_REPO:
+        if config.GITHUB_REPO:
             buttons.append(
                 [
-                    InlineKeyboardButton(text=_["S_B_6"], url=f"{GITHUB_REPO}"),
+                    InlineKeyboardButton(text=_["S_B_6"], url=f"{config.GITHUB_REPO}"),
                 ]
             )
         if OWNER:
             buttons.append(
                 [
-                    InlineKeyboardButton(text=_["S_B_7"], user_id=OWNER_ID),
+                    InlineKeyboardButton(
+                        text=_["S_B_7"], url=f"tg://user?id={config.OWNER_ID}"
+                    ),
                 ]
             )
+
+    # ── Owner-exclusive panel button ──────────────────────────────────────────
+    if is_owner:
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="⚙️ Manage Bot Links",
+                    callback_data="ownerlinks_panel",
+                )
+            ]
+        )
+
     return buttons

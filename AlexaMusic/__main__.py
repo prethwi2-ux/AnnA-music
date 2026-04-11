@@ -23,6 +23,7 @@ from AlexaMusic.core.call import Alexa
 from AlexaMusic.misc import sudo
 from AlexaMusic.plugins import ALL_MODULES
 from AlexaMusic.utils.database import get_banned_users, get_gbanned
+from AlexaMusic.utils.database.linksdatabase import load_and_apply_links
 from AlexaMusic.core.cookies import save_cookies
 
 
@@ -41,6 +42,8 @@ async def init() -> None:
         pass
     await app.start()
     await save_cookies()
+    # Load owner's custom links from DB and apply to config
+    await load_and_apply_links()
     for module in ALL_MODULES:
         importlib.import_module(f"AlexaMusic.plugins{module}")
     LOGGER("AlexaMusic.plugins").info("Necessary Modules Imported Successfully.")

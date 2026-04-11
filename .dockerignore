@@ -1,10 +1,35 @@
+# Secrets and local config
 .env
-.cache
-Logs.txt
-.DS_Store
+*.env
+
+# Session files (Railway uses STRING_SESSION env var)
 *.session
-raw_files/
+*.session-journal
+
+# Dev/test files
+test_bot.py
+genstring.py
+logs.txt
+
+# Cache and temp
+.cache
 cache/
 downloads/
 __pycache__/
-*.session-journal
+*.pyc
+*.pyo
+.DS_Store
+
+# Other platform configs (not needed)
+heroku.yml
+koyeb.yaml
+render.yaml
+docker-compose.yml
+app.json
+app.py
+.buildpacks
+.sourcery.yaml
+Backgrounds/
+
+# Git
+.git/

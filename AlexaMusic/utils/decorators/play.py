@@ -26,6 +26,7 @@ from strings import get_string
 from AlexaMusic import YouTube, app
 from AlexaMusic.misc import SUDOERS
 from AlexaMusic.utils.database import (
+    add_served_user,
     get_cmode,
     get_lang,
     get_playmode,
@@ -61,6 +62,12 @@ def PlayWrapper(command):
                 pass
         language = await get_lang(message.chat.id)
         _ = get_string(language)
+        # Track the user so broadcast -user can reach them
+        if message.from_user and not message.sender_chat:
+            try:
+                await add_served_user(message.from_user.id)
+            except Exception:
+                pass
         audio_telegram = (
             (message.reply_to_message.audio or message.reply_to_message.voice)
             if message.reply_to_message

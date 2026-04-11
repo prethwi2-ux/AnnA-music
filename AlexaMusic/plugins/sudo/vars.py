@@ -64,8 +64,7 @@ async def varsFunc(client, message):
         sotify = "ɴᴏ"
     else:
         sotify = "ʏᴇs"
-    owners = [str(ids) for ids in config.OWNER_ID]
-    owner_id = " ,".join(owners)
+    owner_id = str(config.OWNER_ID)
     tg_aud = convert_bytes(config.TG_AUDIO_FILESIZE_LIMIT)
     tg_vid = convert_bytes(config.TG_VIDEO_FILESIZE_LIMIT)
     text = f"""**ᴍᴜsɪᴄ ʙᴏᴛ ᴄᴏɴғɪɢ ᴠᴀʀɪᴀʙʟᴇs:**

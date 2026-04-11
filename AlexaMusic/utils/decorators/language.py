@@ -11,7 +11,7 @@ as you want or you can collabe if you have new ideas.
 
 from strings import get_string
 from AlexaMusic.misc import SUDOERS
-from AlexaMusic.utils.database import get_lang, is_commanddelete_on, is_maintenance
+from AlexaMusic.utils.database import add_served_user, get_lang, is_commanddelete_on, is_maintenance
 
 
 def language(mystic):
@@ -23,6 +23,12 @@ def language(mystic):
         if await is_commanddelete_on(message.chat.id):
             try:
                 await message.delete()
+            except Exception:
+                pass
+        # Track user for broadcast
+        if message.from_user and not message.sender_chat:
+            try:
+                await add_served_user(message.from_user.id)
             except Exception:
                 pass
         try:

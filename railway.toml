@@ -1,0 +1,12 @@
+# railway.toml — Railway deployment config
+[build]
+builder = "dockerfile"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "python3 -m AlexaMusic"
+restartPolicyType = "always"
+restartPolicyMaxRetries = 5
+
+[[services]]
+name = "AlexaMusic Bot"
