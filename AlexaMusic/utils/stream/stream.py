@@ -9,6 +9,7 @@ This program is free software: you can redistribute it and can modify
 as you want or you can collabe if you have new ideas.
 """
 
+import contextlib
 import os
 from random import randint
 from typing import Union
@@ -34,6 +35,16 @@ from AlexaMusic.utils.stream.queue import put_queue, put_queue_index
 from AlexaMusic.utils.thumbnails import gen_thumb, gen_qthumb
 
 
+async def _delete_old_mystic(chat_id: int):
+    """Delete the current now-playing message for a chat, if any."""
+    existing = db.get(chat_id)
+    if existing and isinstance(existing, list) and existing:
+        old_mystic = existing[0].get("mystic")
+        if old_mystic:
+            with contextlib.suppress(Exception):
+                await old_mystic.delete()
+
+
 async def stream(
     _,
     mystic,
@@ -51,6 +62,9 @@ async def stream(
         return
     if video and not await is_video_allowed(chat_id):
         raise AssistantErr(_["play_7"])
+    # Delete old now-playing message before starting new stream
+    if not await is_active_chat(chat_id) or forceplay:
+        await _delete_old_mystic(chat_id)
     if forceplay:
         await Alexa.force_stop_stream(chat_id)
     if streamtype == "playlist":
