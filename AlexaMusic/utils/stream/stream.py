@@ -34,22 +34,6 @@ from AlexaMusic.utils.stream.queue import put_queue, put_queue_index
 from AlexaMusic.utils.thumbnails import gen_thumb, gen_qthumb
 
 
-async def delete_old_panel(chat_id):
-    """Delete the previous now-playing panel silently before sending a new one."""
-    try:
-        existing = db.get(chat_id)
-        if existing:
-            old_mystic = existing[0].get("mystic")
-            if old_mystic:
-                try:
-                    await old_mystic.delete()
-                except Exception:
-                    pass
-    except Exception:
-        pass
-
-
-
 async def stream(
     _,
     mystic,
@@ -133,7 +117,6 @@ async def stream(
                 # theme = await check_theme(chat_id)
                 img = await gen_thumb(vidid)
                 button = stream_markup(_, vidid, chat_id)
-                await delete_old_panel(chat_id)
                 run = await app.send_photo(
                     original_chat_id,
                     photo=img,
@@ -219,7 +202,6 @@ async def stream(
             img = await gen_thumb(vidid)
             button = stream_markup(_, vidid, chat_id)
             try:
-                await delete_old_panel(chat_id)
                 run = await app.send_photo(
                     original_chat_id,
                     photo=img,
@@ -272,7 +254,6 @@ async def stream(
                 "audio",
                 forceplay=forceplay,
             )
-            await delete_old_panel(chat_id)
             button = telegram_markup(_, chat_id)
             run = await app.send_photo(
                 original_chat_id,
@@ -323,7 +304,6 @@ async def stream(
             )
             if video:
                 await add_active_video_chat(chat_id)
-            await delete_old_panel(chat_id)
             button = telegram_markup(_, chat_id)
             run = await app.send_photo(
                 original_chat_id,
@@ -384,7 +364,6 @@ async def stream(
             )
             # theme = await check_theme(chat_id)
             img = await gen_thumb(vidid)
-            await delete_old_panel(chat_id)
             button = telegram_markup(_, chat_id)
             run = await app.send_photo(
                 original_chat_id,
@@ -438,7 +417,6 @@ async def stream(
                 "video" if video else "audio",
                 forceplay=forceplay,
             )
-            await delete_old_panel(chat_id)
             button = telegram_markup(_, chat_id)
             run = await app.send_photo(
                 original_chat_id,
