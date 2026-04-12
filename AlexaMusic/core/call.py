@@ -63,8 +63,21 @@ AUTO_END_TIME = 1
 
 
 async def _clear_(chat_id):
-    if popped := db.pop(chat_id, None):
-        await auto_clean(popped)
+    db_entry = db.pop(chat_id, None)
+    if db_entry:
+        # Delete last track's control panel message
+        if isinstance(db_entry, list) and db_entry:
+            last = db_entry[0]
+        elif isinstance(db_entry, dict):
+            last = db_entry
+        else:
+            last = None
+        if last:
+            old_mystic = last.get("mystic")
+            if old_mystic:
+                with contextlib.suppress(Exception):
+                    await old_mystic.delete()
+        await auto_clean(db_entry)
     db[chat_id] = []
     await remove_active_video_chat(chat_id)
     await remove_active_chat(chat_id)

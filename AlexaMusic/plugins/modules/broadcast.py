@@ -107,6 +107,17 @@ async def clean_mode(client, update, users, chats):
     chat_id = int(f"-100{update.channel_id}")
     if not await is_cleanmode_on(chat_id):
         return
+
+    # Skip the active now-playing control panel message
+    active_panel = db.get(chat_id)
+    if active_panel:
+        try:
+            mystic = active_panel[0].get("mystic")
+            if mystic and mystic.id == message_id:
+                return
+        except Exception:
+            pass
+
     if chat_id not in clean:
         clean[chat_id] = []
     time_now = datetime.now()
@@ -333,18 +344,35 @@ async def auto_clean():
         except Exception:
             continue
         try:
-            for chat_id in clean:
+            for chat_id in list(clean.keys()):
                 if chat_id == config.LOG_GROUP_ID:
                     continue
+                to_delete = []
+                remaining = []
                 for x in clean[chat_id]:
                     if datetime.now() <= x["timer_after"]:
+                        remaining.append(x)
                         continue
+                    # Skip active now-playing panel
+                    active = db.get(chat_id)
+                    if active:
+                        try:
+                            mystic = active[0].get("mystic")
+                            if mystic and mystic.id == x["msg_id"]:
+                                remaining.append(x)
+                                continue
+                        except Exception:
+                            pass
+                    to_delete.append(x["msg_id"])
+                # Delete expired messages
+                for msg_id in to_delete:
                     try:
-                        await app.delete_messages(chat_id, x["msg_id"])
+                        await app.delete_messages(chat_id, msg_id)
                     except FloodWait as e:
                         await asyncio.sleep(e.value)
                     except Exception:
-                        continue
+                        pass
+                clean[chat_id] = remaining
         except Exception:
             continue
         try:
