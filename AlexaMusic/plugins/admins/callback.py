@@ -42,6 +42,7 @@ from AlexaMusic.utils.formatters import seconds_to_min
 from AlexaMusic.utils.inline.play import panel_markup_1, stream_markup, telegram_markup
 from AlexaMusic.utils.stream.autoclear import auto_clean
 from AlexaMusic.utils.thumbnails import gen_thumb
+from AlexaMusic.utils.autodelete import auto_delete
 
 wrong = {}
 
@@ -117,47 +118,53 @@ async def del_back_playlist(client, CallbackQuery, _):
         await CallbackQuery.answer()
         await music_off(chat_id)
         await Alexa.pause_stream(chat_id)
-        await CallbackQuery.message.reply_text(
+        reply = await CallbackQuery.message.reply_text(
             _["admin_2"].format(mention), disable_web_page_preview=True
         )
+        auto_delete(reply)
     elif command == "Resume":
         if await is_music_playing(chat_id):
             return await CallbackQuery.answer(_["admin_3"], show_alert=True)
         await CallbackQuery.answer()
         await music_on(chat_id)
         await Alexa.resume_stream(chat_id)
-        await CallbackQuery.message.reply_text(
+        reply = await CallbackQuery.message.reply_text(
             _["admin_4"].format(mention), disable_web_page_preview=True
         )
+        auto_delete(reply)
     elif command == "Stop" or command == "End":
         await CallbackQuery.answer()
         await Alexa.stop_stream(chat_id)
         await set_loop(chat_id, 0)
-        await CallbackQuery.message.reply_text(
+        reply = await CallbackQuery.message.reply_text(
             _["admin_9"].format(mention), disable_web_page_preview=True
         )
+        auto_delete(reply)
     elif command == "Mute":
         if await is_muted(chat_id):
             return await CallbackQuery.answer(_["admin_5"], show_alert=True)
         await CallbackQuery.answer()
         await mute_on(chat_id)
         await Alexa.mute_stream(chat_id)
-        await CallbackQuery.message.reply_text(
+        reply = await CallbackQuery.message.reply_text(
             _["admin_6"].format(mention), disable_web_page_preview=True
         )
+        auto_delete(reply)
     elif command == "Unmute":
         if not await is_muted(chat_id):
             return await CallbackQuery.answer(_["admin_7"], show_alert=True)
         await CallbackQuery.answer()
         await mute_off(chat_id)
         await Alexa.unmute_stream(chat_id)
-        await CallbackQuery.message.reply_text(
+        reply = await CallbackQuery.message.reply_text(
             _["admin_8"].format(mention), disable_web_page_preview=True
         )
+        auto_delete(reply)
     elif command == "Loop":
         await CallbackQuery.answer()
         await set_loop(chat_id, 3)
-        await CallbackQuery.message.reply_text(_["admin_25"].format(mention, 3))
+        reply = await CallbackQuery.message.reply_text(_["admin_25"].format(mention, 3))
+        auto_delete(reply)
     elif command == "Shuffle":
         check = db.get(chat_id)
         if not check:
@@ -173,9 +180,10 @@ async def del_back_playlist(client, CallbackQuery, _):
         await CallbackQuery.answer()
         random.shuffle(check)
         check.insert(0, popped)
-        await CallbackQuery.message.reply_text(
+        reply = await CallbackQuery.message.reply_text(
             _["admin_23"].format(mention), disable_web_page_preview=True
         )
+        auto_delete(reply)
     elif command == "Skip":
         check = db.get(chat_id)
         txt = f"» ᴛʀᴀᴄᴋ sᴋɪᴩᴩᴇᴅ ʙʏ {mention} !"
@@ -386,4 +394,5 @@ async def del_back_playlist(client, CallbackQuery, _):
         else:
             db[chat_id][0]["played"] += duration_to_skip
         string = _["admin_33"].format(seconds_to_min(to_seek))
-        await mystic.edit_text(f"{string}\n\nᴄʜᴀɴɢᴇs ᴅᴏɴᴇ ʙʏ : {mention} !")
+        reply = await mystic.edit_text(f"{string}\n\nᴄʜᴀɴɢᴇs ᴅᴏɴᴇ ʙʏ : {mention} !")
+        auto_delete(reply)
