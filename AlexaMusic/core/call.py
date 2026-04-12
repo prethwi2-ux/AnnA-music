@@ -324,12 +324,6 @@ class Call(PyTgCalls):
             except Exception:
                 return
         else:
-            # ── Delete old now-playing message before showing the new one ──
-            if popped:
-                old_mystic = popped.get("mystic")
-                if old_mystic:
-                    with contextlib.suppress(Exception):
-                        await old_mystic.delete()
             queued = check[0]["file"]
             language = await get_lang(chat_id)
             _ = get_string(language)

@@ -9,7 +9,6 @@ This program is free software: you can redistribute it and can modify
 as you want or you can collabe if you have new ideas.
 """
 
-import contextlib
 import os
 from random import randint
 from typing import Union
@@ -35,14 +34,14 @@ from AlexaMusic.utils.stream.queue import put_queue, put_queue_index
 from AlexaMusic.utils.thumbnails import gen_thumb, gen_qthumb
 
 
-async def _delete_old_mystic(chat_id: int):
-    """Delete the current now-playing message for a chat, if any."""
-    existing = db.get(chat_id)
-    if existing and isinstance(existing, list) and existing:
-        old_mystic = existing[0].get("mystic")
-        if old_mystic:
-            with contextlib.suppress(Exception):
-                await old_mystic.delete()
+async def delete_old_music_window(chat_id):
+    """Delete the previous now-playing message before sending a new one."""
+    try:
+        playing = db.get(chat_id)
+        if playing and playing[0].get("mystic"):
+            await playing[0]["mystic"].delete()
+    except Exception:
+        pass
 
 
 async def stream(
@@ -62,9 +61,6 @@ async def stream(
         return
     if video and not await is_video_allowed(chat_id):
         raise AssistantErr(_["play_7"])
-    # Delete old now-playing message before starting new stream
-    if not await is_active_chat(chat_id) or forceplay:
-        await _delete_old_mystic(chat_id)
     if forceplay:
         await Alexa.force_stop_stream(chat_id)
     if streamtype == "playlist":
@@ -128,7 +124,11 @@ async def stream(
                     "video" if video else "audio",
                     forceplay=forceplay,
                 )
-                # theme = await check_theme(chat_id)
+                # Delete old music window before sending new one
+                try:
+                    await delete_old_music_window(chat_id)
+                except Exception:
+                    pass
                 img = await gen_thumb(vidid)
                 button = stream_markup(_, vidid, chat_id)
                 run = await app.send_photo(
@@ -212,6 +212,11 @@ async def stream(
                 "video" if video else "audio",
                 forceplay=forceplay,
             )
+            # Delete old music window before sending new one
+            try:
+                await delete_old_music_window(chat_id)
+            except Exception:
+                pass
             # theme = await check_theme(chat_id)
             img = await gen_thumb(vidid)
             button = stream_markup(_, vidid, chat_id)
@@ -269,6 +274,10 @@ async def stream(
                 forceplay=forceplay,
             )
             button = telegram_markup(_, chat_id)
+            try:
+                await delete_old_music_window(chat_id)
+            except Exception:
+                pass
             run = await app.send_photo(
                 original_chat_id,
                 photo=config.SOUNCLOUD_IMG_URL,
@@ -319,6 +328,10 @@ async def stream(
             if video:
                 await add_active_video_chat(chat_id)
             button = telegram_markup(_, chat_id)
+            try:
+                await delete_old_music_window(chat_id)
+            except Exception:
+                pass
             run = await app.send_photo(
                 original_chat_id,
                 photo=config.TELEGRAM_VIDEO_URL if video else config.TELEGRAM_AUDIO_URL,
@@ -379,6 +392,10 @@ async def stream(
             # theme = await check_theme(chat_id)
             img = await gen_thumb(vidid)
             button = telegram_markup(_, chat_id)
+            try:
+                await delete_old_music_window(chat_id)
+            except Exception:
+                pass
             run = await app.send_photo(
                 original_chat_id,
                 photo=img,
@@ -432,6 +449,10 @@ async def stream(
                 forceplay=forceplay,
             )
             button = telegram_markup(_, chat_id)
+            try:
+                await delete_old_music_window(chat_id)
+            except Exception:
+                pass
             run = await app.send_photo(
                 original_chat_id,
                 photo=config.STREAM_IMG_URL,
@@ -441,3 +462,4 @@ async def stream(
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
             await mystic.delete()
+
