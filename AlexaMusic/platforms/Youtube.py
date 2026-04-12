@@ -138,6 +138,8 @@ class YouTubeAPI:
             "yt-dlp",
             "--cookies",
             cookiefile(),
+            "--extractor-args",
+            "youtube:player_client=android,web",
             "-g",
             "-f",
             "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best",
@@ -266,6 +268,7 @@ class YouTubeAPI:
                 "nocheckcertificate": True,
                 "quiet": True,
                 "no_warnings": True,
+                "extractor_args": {"youtube": {"player_client": ["android", "web"]}},
             }
             with YoutubeDL(ydl_optssx) as x:
                 info = x.extract_info(link, False)
@@ -284,6 +287,7 @@ class YouTubeAPI:
                 "nocheckcertificate": True,
                 "quiet": True,
                 "no_warnings": True,
+                "extractor_args": {"youtube": {"player_client": ["android", "web"]}},
             }
             with YoutubeDL(ydl_optssx) as x:
                 info = x.extract_info(link, False)
@@ -306,6 +310,7 @@ class YouTubeAPI:
                 "cookiefile": cookiefile(),
                 "prefer_ffmpeg": True,
                 "merge_output_format": "mp4",
+                "extractor_args": {"youtube": {"player_client": ["android", "web"]}},
             }
             x = YoutubeDL(ydl_optssx)
             x.download([link])
@@ -321,6 +326,7 @@ class YouTubeAPI:
                 "no_warnings": True,
                 "cookiefile": cookiefile(),
                 "prefer_ffmpeg": True,
+                "extractor_args": {"youtube": {"player_client": ["android", "web"]}},
                 "postprocessors": [
                     {
                         "key": "FFmpegExtractAudio",
@@ -349,6 +355,8 @@ class YouTubeAPI:
                     "yt-dlp",
                     "--cookies",
                     cookiefile(),
+                    "--extractor-args",
+                    "youtube:player_client=android,web",
                     "-g",
                     "-f",
                     "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best",
