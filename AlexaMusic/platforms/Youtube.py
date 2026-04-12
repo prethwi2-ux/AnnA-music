@@ -140,7 +140,7 @@ class YouTubeAPI:
             cookiefile(),
             "-g",
             "-f",
-            "best[height<=?720][width<=?1280]",
+            "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best",
             f"{link}",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
@@ -294,7 +294,7 @@ class YouTubeAPI:
                 return xyz
 
         def song_video_dl():
-            formats = f"{format_id}+140"
+            formats = f"{format_id}+140/{format_id}/bestvideo+bestaudio/best"
             fpath = f"downloads/{title}"
             ydl_optssx = {
                 "format": formats,
@@ -351,7 +351,7 @@ class YouTubeAPI:
                     cookiefile(),
                     "-g",
                     "-f",
-                    "best[height<=?720][width<=?1280]",
+                    "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best",
                     f"{link}",
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
