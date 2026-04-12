@@ -9,7 +9,6 @@ This program is free software: you can redistribute it and can modify
 as you want or you can collabe if you have new ideas.
 """
 
-import asyncio
 import random
 
 from pyrogram import filters
@@ -45,16 +44,6 @@ from AlexaMusic.utils.stream.autoclear import auto_clean
 from AlexaMusic.utils.thumbnails import gen_thumb
 
 wrong = {}
-
-
-async def _auto_delete(*msgs, delay: int = 8):
-    """Delete messages after `delay` seconds silently."""
-    await asyncio.sleep(delay)
-    for msg in msgs:
-        try:
-            await msg.delete()
-        except Exception:
-            pass
 
 
 @app.on_callback_query(filters.regex("PanelMarkup") & ~BANNED_USERS)
@@ -128,53 +117,47 @@ async def del_back_playlist(client, CallbackQuery, _):
         await CallbackQuery.answer()
         await music_off(chat_id)
         await Alexa.pause_stream(chat_id)
-        sent = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_2"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(sent))
     elif command == "Resume":
         if await is_music_playing(chat_id):
             return await CallbackQuery.answer(_["admin_3"], show_alert=True)
         await CallbackQuery.answer()
         await music_on(chat_id)
         await Alexa.resume_stream(chat_id)
-        sent = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_4"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(sent))
     elif command == "Stop" or command == "End":
         await CallbackQuery.answer()
         await Alexa.stop_stream(chat_id)
         await set_loop(chat_id, 0)
-        sent = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_9"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(sent))
     elif command == "Mute":
         if await is_muted(chat_id):
             return await CallbackQuery.answer(_["admin_5"], show_alert=True)
         await CallbackQuery.answer()
         await mute_on(chat_id)
         await Alexa.mute_stream(chat_id)
-        sent = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_6"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(sent))
     elif command == "Unmute":
         if not await is_muted(chat_id):
             return await CallbackQuery.answer(_["admin_7"], show_alert=True)
         await CallbackQuery.answer()
         await mute_off(chat_id)
         await Alexa.unmute_stream(chat_id)
-        sent = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_8"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(sent))
     elif command == "Loop":
         await CallbackQuery.answer()
         await set_loop(chat_id, 3)
-        sent = await CallbackQuery.message.reply_text(_["admin_25"].format(mention, 3))
-        asyncio.create_task(_auto_delete(sent))
+        await CallbackQuery.message.reply_text(_["admin_25"].format(mention, 3))
     elif command == "Shuffle":
         check = db.get(chat_id)
         if not check:
@@ -190,10 +173,9 @@ async def del_back_playlist(client, CallbackQuery, _):
         await CallbackQuery.answer()
         random.shuffle(check)
         check.insert(0, popped)
-        sent = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_23"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(sent))
     elif command == "Skip":
         check = db.get(chat_id)
         txt = f"» ᴛʀᴀᴄᴋ sᴋɪᴩᴩᴇᴅ ʙʏ {mention} !"
@@ -405,4 +387,3 @@ async def del_back_playlist(client, CallbackQuery, _):
             db[chat_id][0]["played"] += duration_to_skip
         string = _["admin_33"].format(seconds_to_min(to_seek))
         await mystic.edit_text(f"{string}\n\nᴄʜᴀɴɢᴇs ᴅᴏɴᴇ ʙʏ : {mention} !")
-        asyncio.create_task(_auto_delete(mystic))
