@@ -9,7 +9,6 @@ This program is free software: you can redistribute it and can modify
 as you want or you can collabe if you have new ideas.
 """
 
-import asyncio
 import random
 
 from pyrogram import filters
@@ -45,16 +44,6 @@ from AlexaMusic.utils.stream.autoclear import auto_clean
 from AlexaMusic.utils.thumbnails import gen_thumb
 
 wrong = {}
-
-
-async def _auto_delete(msg, delay: int = 8):
-    """Delete a reply message after delay seconds to keep chat clean."""
-    try:
-        await asyncio.sleep(delay)
-        await msg.delete()
-    except Exception:
-        pass
-
 
 
 @app.on_callback_query(filters.regex("PanelMarkup") & ~BANNED_USERS)
@@ -128,53 +117,47 @@ async def del_back_playlist(client, CallbackQuery, _):
         await CallbackQuery.answer()
         await music_off(chat_id)
         await Alexa.pause_stream(chat_id)
-        reply = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_2"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(reply))
     elif command == "Resume":
         if await is_music_playing(chat_id):
             return await CallbackQuery.answer(_["admin_3"], show_alert=True)
         await CallbackQuery.answer()
         await music_on(chat_id)
         await Alexa.resume_stream(chat_id)
-        reply = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_4"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(reply))
     elif command == "Stop" or command == "End":
         await CallbackQuery.answer()
         await Alexa.stop_stream(chat_id)
         await set_loop(chat_id, 0)
-        reply = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_9"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(reply))
     elif command == "Mute":
         if await is_muted(chat_id):
             return await CallbackQuery.answer(_["admin_5"], show_alert=True)
         await CallbackQuery.answer()
         await mute_on(chat_id)
         await Alexa.mute_stream(chat_id)
-        reply = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_6"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(reply))
     elif command == "Unmute":
         if not await is_muted(chat_id):
             return await CallbackQuery.answer(_["admin_7"], show_alert=True)
         await CallbackQuery.answer()
         await mute_off(chat_id)
         await Alexa.unmute_stream(chat_id)
-        reply = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_8"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(reply))
     elif command == "Loop":
         await CallbackQuery.answer()
         await set_loop(chat_id, 3)
-        reply = await CallbackQuery.message.reply_text(_["admin_25"].format(mention, 3))
-        asyncio.create_task(_auto_delete(reply))
+        await CallbackQuery.message.reply_text(_["admin_25"].format(mention, 3))
     elif command == "Shuffle":
         check = db.get(chat_id)
         if not check:
@@ -190,40 +173,32 @@ async def del_back_playlist(client, CallbackQuery, _):
         await CallbackQuery.answer()
         random.shuffle(check)
         check.insert(0, popped)
-        reply = await CallbackQuery.message.reply_text(
+        await CallbackQuery.message.reply_text(
             _["admin_23"].format(mention), disable_web_page_preview=True
         )
-        asyncio.create_task(_auto_delete(reply))
     elif command == "Skip":
         check = db.get(chat_id)
+        txt = f"» ᴛʀᴀᴄᴋ sᴋɪᴩᴩᴇᴅ ʙʏ {mention} !"
         popped = None
         try:
             if popped := check.pop(0):
                 if AUTO_DOWNLOADS_CLEAR == str(True):
                     await auto_clean(popped)
             if not check:
-                try:
-                    await CallbackQuery.message.delete()
-                except Exception:
-                    pass
-                end_reply = await CallbackQuery.message.reply_text(
+                await CallbackQuery.edit_message_text(f"» ᴛʀᴀᴄᴋ sᴋɪᴩᴩᴇᴅ ʙʏ {mention} !")
+                await CallbackQuery.message.reply_text(
                     _["admin_10"].format(mention), disable_web_page_preview=True
                 )
-                asyncio.create_task(_auto_delete(end_reply))
                 try:
                     return await Alexa.stop_stream(chat_id)
                 except Exception:
                     return
         except Exception:
             try:
-                try:
-                    await CallbackQuery.message.delete()
-                except Exception:
-                    pass
-                end_reply = await CallbackQuery.message.reply_text(
+                await CallbackQuery.edit_message_text(f"» ᴛʀᴀᴄᴋ sᴋɪᴩᴩᴇᴅ ʙʏ {mention} !")
+                await CallbackQuery.message.reply_text(
                     _["admin_10"].format(mention), disable_web_page_preview=True
                 )
-                asyncio.create_task(_auto_delete(end_reply))
                 return await Alexa.stop_stream(chat_id)
             except Exception:
                 return
@@ -235,15 +210,9 @@ async def del_back_playlist(client, CallbackQuery, _):
         videoid = check[0]["vidid"]
         duration_min = check[0]["dur"]
         user_id = CallbackQuery.message.from_user.id
+        # theme = await check_theme(chat_id)
         status = True if str(streamtype) == "video" else None
         db[chat_id][0]["played"] = 0
-
-        # Delete old panel before sending new one
-        try:
-            await CallbackQuery.message.delete()
-        except Exception:
-            pass
-
         if "live_" in queued:
             n, link = await YouTube.video(videoid, True)
             if n == 0:
@@ -254,10 +223,10 @@ async def del_back_playlist(client, CallbackQuery, _):
                 await Alexa.skip_stream(chat_id, link, video=status)
             except Exception:
                 return await CallbackQuery.message.reply_text(_["call_9"])
+            # theme = await check_theme(chat_id)
             button = telegram_markup(_, chat_id)
             img = await gen_thumb(videoid)
-            run = await app.send_photo(
-                chat_id,
+            run = await CallbackQuery.message.reply_photo(
                 photo=img,
                 caption=_["stream_1"].format(
                     user,
@@ -267,8 +236,11 @@ async def del_back_playlist(client, CallbackQuery, _):
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
+            await CallbackQuery.edit_message_text(txt)
         elif "vid_" in queued:
-            mystic = await app.send_message(chat_id, _["call_10"])
+            mystic = await CallbackQuery.message.reply_text(
+                _["call_10"], disable_web_page_preview=True
+            )
             try:
                 file_path, direct = await YouTube.download(
                     videoid,
@@ -282,10 +254,10 @@ async def del_back_playlist(client, CallbackQuery, _):
                 await Alexa.skip_stream(chat_id, file_path, video=status)
             except Exception:
                 return await mystic.edit_text(_["call_9"])
+            # theme = await check_theme(chat_id)
             button = stream_markup(_, videoid, chat_id)
             img = await gen_thumb(videoid)
-            run = await app.send_photo(
-                chat_id,
+            run = await CallbackQuery.message.reply_photo(
                 photo=img,
                 caption=_["stream_1"].format(
                     title[:27],
@@ -297,30 +269,30 @@ async def del_back_playlist(client, CallbackQuery, _):
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
+            await CallbackQuery.edit_message_text(txt)
             await mystic.delete()
         elif "index_" in queued:
             try:
                 await Alexa.skip_stream(chat_id, videoid, video=status)
             except Exception:
-                return await app.send_message(chat_id, _["call_9"])
+                return await CallbackQuery.message.reply_text(_["call_9"])
             button = telegram_markup(_, chat_id)
-            run = await app.send_photo(
-                chat_id,
+            run = await CallbackQuery.message.reply_photo(
                 photo=STREAM_IMG_URL,
                 caption=_["stream_2"].format(user),
                 reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
+            await CallbackQuery.edit_message_text(txt)
         else:
             try:
                 await Alexa.skip_stream(chat_id, queued, video=status)
             except Exception:
-                return await app.send_message(chat_id, _["call_9"])
+                return await CallbackQuery.message.reply_text(_["call_9"])
             if videoid == "telegram":
                 button = telegram_markup(_, chat_id)
-                run = await app.send_photo(
-                    chat_id,
+                run = await CallbackQuery.message.reply_photo(
                     photo=(
                         TELEGRAM_AUDIO_URL
                         if str(streamtype) == "audio"
@@ -333,8 +305,7 @@ async def del_back_playlist(client, CallbackQuery, _):
                 db[chat_id][0]["markup"] = "tg"
             elif videoid == "soundcloud":
                 button = telegram_markup(_, chat_id)
-                run = await app.send_photo(
-                    chat_id,
+                run = await CallbackQuery.message.reply_photo(
                     photo=(
                         SOUNCLOUD_IMG_URL
                         if str(streamtype) == "audio"
@@ -346,10 +317,10 @@ async def del_back_playlist(client, CallbackQuery, _):
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
             else:
+                # theme = await check_theme(chat_id)
                 button = stream_markup(_, videoid, chat_id)
                 img = await gen_thumb(videoid)
-                run = await app.send_photo(
-                    chat_id,
+                run = await CallbackQuery.message.reply_photo(
                     photo=img,
                     caption=_["stream_1"].format(
                         title[:27],
@@ -361,6 +332,7 @@ async def del_back_playlist(client, CallbackQuery, _):
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "stream"
+            await CallbackQuery.edit_message_text(txt)
     else:
         playing = db.get(chat_id)
         if not playing:
@@ -414,5 +386,4 @@ async def del_back_playlist(client, CallbackQuery, _):
         else:
             db[chat_id][0]["played"] += duration_to_skip
         string = _["admin_33"].format(seconds_to_min(to_seek))
-        seek_msg = await mystic.edit_text(f"{string}\n\nᴄʜᴀɴɢᴇs ᴅᴏɴᴇ ʙʏ : {mention} !")
-        asyncio.create_task(_auto_delete(seek_msg, delay=10))
+        await mystic.edit_text(f"{string}\n\nᴄʜᴀɴɢᴇs ᴅᴏɴᴇ ʙʏ : {mention} !")
