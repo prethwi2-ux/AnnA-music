@@ -259,8 +259,8 @@ async def welcome(client, message: Message):
                 await message.reply_text(
                     _["start_3"].format(
                         config.MUSIC_BOT_NAME,
-                        userbot.username,
-                        userbot.id,
+                        userbot.me.username,
+                        userbot.me.id,
                     ),
                     reply_markup=InlineKeyboardMarkup(out),
                 )

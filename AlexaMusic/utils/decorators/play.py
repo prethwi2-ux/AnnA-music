@@ -143,7 +143,7 @@ def PlayWrapper(command):
             userbot = await get_assistant(chat_id)
             try:
                 try:
-                    get = await app.get_chat_member(chat_id, userbot.id)
+                    get = await app.get_chat_member(chat_id, userbot.me.id)
                 except ChatAdminRequired:
                     return await message.reply_text(_["call_12"])
                 if get.status in [
@@ -152,7 +152,7 @@ def PlayWrapper(command):
                 ]:
                     return await message.reply_text(
                         _["call_13"].format(
-                            app.mention, userbot.id, userbot.name, userbot.username
+                            app.mention, userbot.me.id, userbot.me.first_name, userbot.me.username
                         )
                     )
             except UserNotParticipant:
@@ -185,7 +185,7 @@ def PlayWrapper(command):
                     await userbot.join_chat(invitelink)
                 except InviteRequestSent:
                     try:
-                        await app.approve_chat_join_request(chat_id, userbot.id)
+                        await app.approve_chat_join_request(chat_id, userbot.me.id)
                     except Exception as e:
                         return await message.reply_text(
                             _["call_14"].format(app.mention, type(e).__name__)
