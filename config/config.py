@@ -45,6 +45,10 @@ SUPPORT_CHANNEL = getenv("SUPPORT_CHANNEL", "https://t.me/Alexa_BotUpdates")
 
 SUPPORT_GROUP = getenv("SUPPORT_GROUP", "https://t.me/Alexa_Help")
 
+# Music window Owner button — set PM link and button label via .env
+MUSIC_BOT_PM_LINK = getenv("MUSIC_BOT_PM_LINK", None)  # e.g. https://t.me/YourUsername
+OWNER_BUTTON_NAME = getenv("OWNER_BUTTON_NAME", "𝖮𝗐𝗇𝖾𝗋")
+
 AUTO_LEAVING_ASSISTANT = getenv("AUTO_LEAVING_ASSISTANT", "False")
 
 AUTO_LEAVE_ASSISTANT_TIME = int(getenv("ASSISTANT_LEAVE_TIME", "11500"))

@@ -14,6 +14,7 @@ import importlib
 from typing import Any
 
 from pyrogram import idle
+from pyrogram.errors import FloodWait
 from pytgcalls.exceptions import NoActiveGroupCall
 
 import config
@@ -40,14 +41,40 @@ async def init() -> None:
             BANNED_USERS.add(user_id)
     except Exception:
         pass
-    await app.start()
+    # Start bot with FloodWait handling
+    for attempt in range(1, 6):
+        try:
+            await app.start()
+            break
+        except FloodWait as e:
+            wait = e.value
+            LOGGER("AlexaMusic").warning(
+                f"Telegram FloodWait on bot start: waiting {wait}s (attempt {attempt}/5)..."
+            )
+            await asyncio.sleep(wait + 5)
+        except Exception as e:
+            LOGGER("AlexaMusic").error(f"Bot start failed: {e}")
+            raise
     await save_cookies()
     # Load owner's custom links from DB and apply to config
     await load_and_apply_links()
     for module in ALL_MODULES:
         importlib.import_module(f"AlexaMusic.plugins{module}")
     LOGGER("AlexaMusic.plugins").info("Necessary Modules Imported Successfully.")
-    await userbot.start()
+    # Start userbot with FloodWait handling
+    for attempt in range(1, 6):
+        try:
+            await userbot.start()
+            break
+        except FloodWait as e:
+            wait = e.value
+            LOGGER("AlexaMusic").warning(
+                f"Telegram FloodWait on userbot start: waiting {wait}s (attempt {attempt}/5)..."
+            )
+            await asyncio.sleep(wait + 5)
+        except Exception as e:
+            LOGGER("AlexaMusic").error(f"Userbot start failed: {e}")
+            raise
     await Alexa.start()
     try:
         await Alexa.stream_call("https://telegra.ph/file/b60b80ccb06f7a48f68b5.mp4")
