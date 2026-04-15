@@ -35,6 +35,11 @@ async def save_file(content: str, file_path: str):
 
 
 async def save_cookies():
+    if not config.COOKIES or config.COOKIES == "None":
+        if os.path.exists("cookies/cookies.txt"):
+            os.remove("cookies/cookies.txt")
+        return
+
     full_url: str = str(config.COOKIES)
     paste_id: str = full_url.split("/")[-1]
     pastebin_url: str = f"https://batbin.me/raw/{paste_id}"

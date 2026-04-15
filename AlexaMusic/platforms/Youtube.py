@@ -136,6 +136,7 @@ class YouTubeAPI:
             link = link.split("&")[0]
         proc = await asyncio.create_subprocess_exec(
             "yt-dlp",
+            "--extractor-args", "youtube:player_client=android,web",
             "--cookies",
             cookiefile(),
             "-g",
@@ -155,6 +156,7 @@ class YouTubeAPI:
             link = link.split("&")[0]
         cmd = (
             f"yt-dlp -i --compat-options no-youtube-unavailable-videos "
+            f"--extractor-args \"youtube:player_client=android,web\" "
             f"--get-id --flat-playlist --playlist-end {limit} --skip-download '{link}' "
             f"2>/dev/null"
         )
@@ -266,6 +268,7 @@ class YouTubeAPI:
                 "nocheckcertificate": True,
                 "quiet": True,
                 "no_warnings": True,
+                "extractor_args": {"youtube": ["player_client=android,web"]},
             }
             with YoutubeDL(ydl_optssx) as x:
                 info = x.extract_info(link, False)
@@ -284,6 +287,7 @@ class YouTubeAPI:
                 "nocheckcertificate": True,
                 "quiet": True,
                 "no_warnings": True,
+                "extractor_args": {"youtube": ["player_client=android,web"]},
             }
             with YoutubeDL(ydl_optssx) as x:
                 info = x.extract_info(link, False)
@@ -306,6 +310,7 @@ class YouTubeAPI:
                 "cookiefile": cookiefile(),
                 "prefer_ffmpeg": True,
                 "merge_output_format": "mp4",
+                "extractor_args": {"youtube": ["player_client=android,web"]},
             }
             x = YoutubeDL(ydl_optssx)
             x.download([link])
@@ -328,6 +333,7 @@ class YouTubeAPI:
                         "preferredquality": "192",
                     }
                 ],
+                "extractor_args": {"youtube": ["player_client=android,web"]},
             }
             x = YoutubeDL(ydl_optssx)
             x.download([link])
@@ -347,6 +353,7 @@ class YouTubeAPI:
             else:
                 proc = await asyncio.create_subprocess_exec(
                     "yt-dlp",
+                    "--extractor-args", "youtube:player_client=android,web",
                     "--cookies",
                     cookiefile(),
                     "-g",
