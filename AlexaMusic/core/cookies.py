@@ -35,25 +35,5 @@ async def save_file(content: str, file_path: str):
 
 
 async def save_cookies():
-    if not config.COOKIES or config.COOKIES == "None":
-        if os.path.exists("cookies/cookies.txt"):
-            os.remove("cookies/cookies.txt")
-        return
-
-    full_url: str = str(config.COOKIES)
-    paste_id: str = full_url.split("/")[-1]
-    pastebin_url: str = f"https://batbin.me/raw/{paste_id}"
-
-    async with aiohttp.ClientSession() as session:
-        content = await fetch_content(session, pastebin_url)
-
-        if content:
-            file_path = "cookies/cookies.txt"
-            saved_path = await save_file(content, file_path)
-
-            if saved_path and os.path.getsize(saved_path) > 0:
-                LOGGER(__name__).info(f"Cookies saved successfully to {saved_path}.")
-            else:
-                LOGGER(__name__).error("Failed to save cookies or the file is empty.")
-        else:
-            LOGGER(__name__).error("Failed to fetch cookies.")
+    # Completely disabled to prevent overwriting the local cookies.txt
+    return
