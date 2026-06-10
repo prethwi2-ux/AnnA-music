@@ -16,7 +16,7 @@ speedtest-cli
 spotipy
 unidecode
 uvloop==0.21.0; sys_platform != "win32"
-yt-dlp[default]>=2026.3.17
+yt-dlp[default]>=2026.6.9
 https://github.com/KurimuzonAkuma/pyrogram/archive/dev.zip
 https://github.com/KSKOP69/youtube-search-python/archive/ksk.zip
 PyYAML~=6.0.3
